@@ -400,6 +400,8 @@ mas 'Xcode', id: 497799835
                                                 # things - install from backblaze.com (https://www.backblaze.com/status/update) and let it self-update
                                                 # (only backblaze-downloader is safe to cask, above)
 # CARROT																				# iPad version, I use the MAS version above only for my menu bar
+# License Store                                 # license - bought from apptorium.com;
+                                                # download from https://www.apptorium.com/license-store and let it self-update
 
 # Setapp
 
