@@ -10,7 +10,7 @@ else {
     Push-Location $homePath
 
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-    Invoke-WebRequest -Uri "https://api.github.com/repos/sjml/dotfiles/zipball" -OutFile "dotfiles.zip"
+    Invoke-WebRequest -Uri "https://api.github.com/repos/dickansj/dotfiles/zipball" -OutFile "dotfiles.zip"
     Expand-Archive "dotfiles.zip"
 
     # Better way to do this? Probably...
