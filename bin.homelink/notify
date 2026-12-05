@@ -1,18 +1,33 @@
 #!/usr/bin/env bash
 
-# plays a sound and pops a notification banner when a
-#  command finishes, indicating whether it succeeded or not
-# (useful for long-running tests or the like)
+# Usage: notify <command> [args...]
+# Runs the command, then plays a sound and pops a macOS notification banner
+#   saying whether it succeeded (useful for long-running tests or the like).
+#   Exits with the command's own status.
+# Uses the built-in `display notification` via osascript, so there's nothing
+#   to install; banners show as coming from Script Editor. The command line
+#   is passed as an argument rather than spliced into the AppleScript, so
+#   quotes in it can't break (or inject into) the script.
 
-# now uses my own Teller app(s): https://github.com/sjml/Teller
-
+if [ $# -eq 0 ]; then
+  echo "Usage: notify <command> [args...]"
+  exit 1
+fi
 
 # actually run the wrapped command
 "$@"
+status=$?
 
-# report on how it went
-if [ $? = 0 ]; then
-  teller success  --message "$*" --title "Success" --sound Glass
+if [ $status -eq 0 ]; then
+  title="Success" sound="Glass"
 else
-  teller failure --message "$*" --title "ERROR" --sound Basso
+  title="ERROR" sound="Basso"
 fi
+
+osascript \
+  -e 'on run argv' \
+  -e 'display notification (item 1 of argv) with title (item 2 of argv) sound name (item 3 of argv)' \
+  -e 'end run' \
+  -- "$*" "$title" "$sound" >/dev/null
+
+exit $status

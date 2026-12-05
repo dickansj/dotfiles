@@ -225,17 +225,25 @@ function fish_prompt
     end
   end
 
-  # long-command notification: macOS-only (mdls / get-frontmost / teller);
+  # long-command notification: macOS-only (mdls / get-frontmost / osascript);
   #   $__CFBundleIdentifier is only set by macOS GUI terminals, so its
-  #   absence (SSH, Linux, tmux from a login shell) skips the whole thing
+  #   absence (SSH, Linux, tmux from a login shell) skips the whole thing.
+  #   Same banner as bin.homelink/notify; the command line goes in as an
+  #   argument, not spliced into the AppleScript, so quotes can't break it.
   if test $cmdDur -gt 10000; and test -n "$__CFBundleIdentifier"
     if ! string match --quiet " *" $history[1]
       if test "$__CFBundleIdentifier" != (mdls -name kMDItemCFBundleIdentifier -r (get-frontmost))
-        if test $errStatus -eq 0
-          teller success --message $history[1] --title Success --sound Glass
-        else
-          teller failure --message $history[1] --title ERROR --sound Basso
+        set --local notifTitle Success
+        set --local notifSound Glass
+        if test $errStatus -ne 0
+          set notifTitle ERROR
+          set notifSound Basso
         end
+        osascript \
+          -e 'on run argv' \
+          -e 'display notification (item 1 of argv) with title (item 2 of argv) sound name (item 3 of argv)' \
+          -e 'end run' \
+          -- "$history[1]" $notifTitle $notifSound >/dev/null
       end
     end
   end
