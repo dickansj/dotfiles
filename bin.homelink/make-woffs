@@ -1,5 +1,9 @@
 #!/usr/bin/env zsh
 
+# Usage: make-woffs <font.ttf|font.otf> [...]
+# Converts each font to .woff2 alongside the original (woff2_compress
+#   comes from the `woff2` formula).
+
 for font in $@; do
     baseName=${font:r}
 

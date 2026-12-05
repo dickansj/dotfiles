@@ -1,5 +1,8 @@
 #!/usr/bin/env zsh
 
+# Thin wrapper in front of the real Homebrew binary that accepts the old
+#   `brew cask <cmd> <name>` spelling and rewrites it to
+#   `brew <cmd> --cask <name>`; everything else passes straight through.
 
 if [[ $(uname -m) == 'arm64' ]]; then
   _brew="/opt/homebrew/bin/brew"

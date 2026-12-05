@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+# Prints the POSIX path of the frontmost application's bundle
+#   (e.g. /Applications/Safari.app), for use in other scripts/macros.
+
 osascript 2>/dev/null <<EOD
   set front_app to path to frontmost application
   set front_app to text 1 thru -2 of POSIX path of front_app

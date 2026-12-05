@@ -1,5 +1,10 @@
 #!/usr/bin/env bash
 
+# Opens files in Sublime Text and blocks until they're closed (`subl -w`),
+#   so it works as $VISUAL (set in env.fish) for tools that open an editor
+#   and wait for it to close.
+#   Falls back to $EDITOR if Sublime isn't installed.
+
 if [[ $(uname -m) == 'arm64' ]]; then
   SUBL="/opt/homebrew/bin/subl"
 else

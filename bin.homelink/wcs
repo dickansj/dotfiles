@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
 
+# Usage: wcs <textfile>
+# Paragraph-level word count stats: number of paragraphs (split on blank
+#   lines), average/longest/shortest paragraph length, and total words.
+
 import sys
 import os
 

@@ -48,6 +48,9 @@ end
 ## brew-file maintains install list separate from dotfile list and is handy for keeping multiple Macs in sync wrt apps
 ## wraps the original `brew` command for an automatic update of Brewfile when you run `brew install` or `brew uninstall`
 ## https://homebrew-file.readthedocs.io/en/latest/installation.html
+## NB that list is ~/.config/brewfile/Brewfile - a per-machine record, not
+##  install_lists/Brewfile (the one provisioning uses); see README's
+##  "Two Brewfiles" section
 ## (checking both known prefixes directly, instead of `(brew --prefix)`,
 ##  avoids spawning Homebrew's own Ruby interpreter twice on every shell
 ##  start just to resolve a value that's static per machine - ~36ms

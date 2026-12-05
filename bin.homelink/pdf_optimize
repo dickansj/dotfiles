@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 
+# Shrinks a PDF by re-rendering it through Ghostscript at /ebook quality
+#   (150 dpi color images). Writes <name>_opt.pdf next to the input unless
+#   an output path is given.
+
 usage="usage: pdf_optimize INPUT_FILE [OUTPUT_FILE]"
 
 if [[ ${#1} -eq 0 ]]; then

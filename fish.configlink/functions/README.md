@@ -2,7 +2,19 @@
 
 Fish autoloads any file here as a function named after the file (e.g. `tma.fish` →
 `tma`), so everything below is available in any interactive shell without further
-setup. A couple of files are exceptions — noted inline.
+setup. `fish_prompt` and `fish_user_key_bindings` are exceptions: fish calls
+those itself, so you never type them.
+
+**Adding a function:** name the file after the function, wrap everything in
+`function <name> … end` (fish runs any code outside it as soon as you type
+the name, then claims the command doesn't exist; `tests/lint.sh` enforces
+this), put a one-line comment above `function` saying what it does, and print
+a `Usage:` line on bad arguments. Then add a section here and try it in a
+fresh `fish -c '<name> …'`.
+
+Aliases, environment variables, and `$PATH` live one level up, in
+`aliases.fish`, `env.fish`, and `path.fish`; `config.fish` ties them together
+at startup.
 
 ## `take`
 ```
@@ -54,7 +66,7 @@ Prints the current working directory shortened path-segment-by-segment down to
 the minimum number of characters needed to stay unambiguous within its parent
 directory — the last segment is always shown in full, and `$HOME` collapses to
 `~`. Used by [`fish_prompt.fish`](fish_prompt.fish) to keep the prompt narrow.
-Example: `/Users/shane/Documents/papers/final` → `~/Doc/p/final`. Not meant to be
+Example: `~/Documents/papers/final` → `~/Doc/p/final`. Not meant to be
 called directly, but harmless to run standalone.
 
 ## `fish_prompt`
@@ -65,6 +77,12 @@ line (color-coded: cyan normal, green over SSH, red as root). Also defines a
 `fish_prompt`-adjacent `on_exit` hook that deactivates any active Python venv when
 the shell exits. Widens/narrows automatically to fit terminal width, dropping
 user/host first if the line won't fit.
+
+Also pops a macOS notification banner (with a sound: Glass for success, Basso
+for failure) when a command took over 10 seconds and you've switched away from
+the terminal, same as running it through `notify`. Only in a macOS GUI
+terminal; skipped over SSH, on Linux, and for commands typed with a leading
+space.
 
 ## `fish_user_key_bindings`
 Fish's designated hook for custom key bindings — called automatically on shell
@@ -86,11 +104,6 @@ dependencies, and prompts for a DeepL API key (saved into the venv's own
 `activate-deepl.fish` so it's only set while that venv is active). Detects
 Free vs. Pro plan automatically. Sources the venv's activate/deactivate scripts
 around the translation call so your shell's Python environment is untouched
-afterward. The activate/deactivate scripts it sources live inside the
-generated venv (`utility/deepl-env/bin/`), not in this directory — an earlier
-pair of reference copies (`activate-deepl.fish`/`deactivate-deepl.fish`) used
-to sit here too, but they were dead weight (and a footgun: since neither
-wrapped its body in a matching `function ... end`, fish's autoloader would run
-their top-level `PATH`/`VIRTUAL_ENV`/prompt-mutating code if you ever typed
-their name directly, then report "Unknown command" as if nothing happened),
-so they've been removed.
+afterward. Those activate/deactivate scripts live inside the generated
+venv (`utility/deepl-env/bin/`), which the repo's `.gitignore` excludes, so the API key
+never touches a tracked file.

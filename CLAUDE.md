@@ -8,6 +8,18 @@ before assuming a diff is content drift vs. just upstream's periodic
 `fish_indent` reformatting (they use tabs, this repo uses spaces — expect noisy
 whitespace-only hunks).
 
+## Documentation map
+
+This file is design notes and history for AI assistants. The human-facing
+docs are separate and should stay in step when behavior changes:
+`README.md` (onboarding: install, manual post-install steps, day-to-day
+use, repo map, troubleshooting) and per-directory READMEs —
+`bin.homelink/README.md` (command index), `fish.configlink/functions/README.md`,
+`osx-dictionaries/README.md`, `gui-editors/README.md`, `hazel/README.md`,
+`resources/README.md`. For `bin.homelink/`, each script's header comment
+is its documentation and the README is only a one-line-per-command index;
+`tests/lint.sh` fails if a script lacks either.
+
 ## Repo structure
 
 The symlink target is encoded in the filename suffix — this is the whole
@@ -172,6 +184,14 @@ CI); `utility/check_untracked_brew.py` checks the opposite direction —
 things installed via ad-hoc `brew install` that never made it into the
 Brewfile.
 
+Don't confuse it with the second, untracked Brewfile at
+`~/.config/brewfile/Brewfile`: brew-file (`rcmdnk/file/brew-file`) is in
+the Brewfile and `config.fish` sources its `brew-wrap.fish`, so every
+`brew install`/`uninstall` auto-updates that per-machine list. It dates
+from keeping several Macs in sync and is kept as a per-machine record,
+but provisioning never reads it — `install_lists/Brewfile` is the only
+source of truth (README's "Two Brewfiles" section explains this for humans).
+
 Two more standalone `utility/` diagnostics, same pattern as the two above:
 `check_keg_only_paths.py` mechanizes the keg-only PATH check described
 above. `check_orphaned_symlinks.py` is a small hand-maintained registry
@@ -274,8 +294,10 @@ No secrets live in this repo. The split points:
   after that point never end up staged for commit.
 - Interactively-prompted secrets (e.g. the DeepL API key in
   `run-translate.fish`) get written into a generated, `.gitignore`'d directory
-  (`utility/deepl-env/`, ignored via its own `venv`-generated `.gitignore`),
-  never into a tracked file.
+  (`utility/deepl-env/`), never into a tracked file. It's listed in the
+  repo's own `.gitignore` explicitly: the catch-all `.gitignore` that
+  `python3 -m venv` drops inside the venv only exists on Python 3.13+, so
+  relying on it alone would expose the key on an older Python.
 
 ## Working conventions
 
@@ -294,7 +316,9 @@ No secrets live in this repo. The split points:
     to find, and `.plist` well-formedness (`plutil -lint`, macOS only —
     skips quietly on Ubuntu since nothing else validates these and a
     malformed `osx-launchagents/*.plist` would otherwise go undetected
-    until someone actually tried to `launchctl load` it).
+    until someone actually tried to `launchctl load` it), and that every
+    `bin.homelink/` script has a header comment and an entry in
+    `bin.homelink/README.md` (five had no header and none were indexed).
   - `test_install_symlinks.sh`: a real `install_symlinks.sh` run into a
     throwaway `$HOME` (twice — the second run must skip cleanly, proving
     idempotence), plus a third run with `PATH` stripped to just the base

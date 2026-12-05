@@ -55,9 +55,11 @@ fi
 # bin.homelink/* is git-tracked files only, not a raw filesystem glob -
 #   bin.homelink/syncdict-agent is a compiled (gitignored) binary once
 #   built locally, and has no shebang by design; it isn't a script.
+#   bin.homelink/README.md is the command index, not a command.
 echo "· entry-point executability"
 for f in bootstrap.sh install_symlinks.sh provision-mac.sh provision-linux.sh $(git ls-files bin.homelink); do
   [ -f "$f" ] || continue
+  [ "$f" = bin.homelink/README.md ] && continue
   [ -x "$f" ] || err "$f is not executable"
   [ "$(head -c 2 "$f")" = "#!" ] || err "$f has no shebang at byte zero"
 done
@@ -167,6 +169,22 @@ if command -v plutil >/dev/null; then
 else
   echo "  (plutil not installed; skipped - macOS only)"
 fi
+
+# ── 10. bin.homelink commands are documented ────────────────────────────
+# Each script's header comment is its documentation, and
+#   bin.homelink/README.md is the index that makes them findable. Five
+#   scripts had drifted to having no header at all, and none were indexed
+#   anywhere - so require both: a comment (or Python docstring) within the
+#   first 10 lines, and a `name` entry in the index.
+echo "· bin.homelink headers + index"
+for f in $(git ls-files bin.homelink); do
+  name=$(basename "$f")
+  [ "$name" = README.md ] && continue
+  sed -n '2,10p' "$f" | grep -qE "^[[:space:]]*(#|'''|\"\"\")" \
+    || err "$f has no header comment in its first 10 lines"
+  grep -qF "\`$name" bin.homelink/README.md \
+    || err "$f is not listed in bin.homelink/README.md"
+done
 
 if [ $fails -ne 0 ]; then
   echo "lint: $fails failure(s)"

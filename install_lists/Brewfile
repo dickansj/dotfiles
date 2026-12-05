@@ -1,5 +1,7 @@
 tap 'rcmdnk/file'     # a few other features for alternate brew file management
-brew 'rcmdnk/file/brew-file'      # but it has to be set up/initiated if desired
+brew 'rcmdnk/file/brew-file'      # config.fish turns on its `brew` wrapper, which
+                      #   records installs in ~/.config/brewfile/Brewfile -
+                      #   NOT this file; see README's "Two Brewfiles"
                       # https://homebrew-file.readthedocs.io/en/latest/
 
 # shells and standard command line utilities

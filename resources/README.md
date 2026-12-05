@@ -1,8 +1,17 @@
-This directory contains binary resources that I take with me everywhere.
+Fonts, templates, profiles, and other files I take with me to every machine.
+Nothing here is symlinked automatically. Each section says whether
+provisioning installs it or you set it up by hand.
 
 ## ssh_config.base
-The file that gets appended to the end of my `~/.ssh/config` after a new key is
-added to it, so that servers without a corresponding key just ask for a password.
+The default SSH settings for every host: fall back to a password when no key
+matches, store key passphrases in the macOS keychain, and send keepalives.
+`provision-mac.sh` and `provision-linux.sh` **copy** it to `~/.ssh/config`. It's
+copied, not symlinked, so host entries added later never end up in the repo.
+
+`bin.homelink/ssh_make_key` keeps that layout as it adds keys. It writes each new
+`Host` block above the `####` marker line, then re-appends this file underneath.
+Per-host settings therefore come first, and these defaults catch everything
+else.
 
 ## MLA Template
 Overall I like [MLA style format](https://style.mla.org/mla-format/), but they say
@@ -12,6 +21,8 @@ specification, forked from the [official Zotero one](http://www.zotero.org/style
 with a less expansive bibliography style.
 
 ## Fira Mod
+*Installed by `provision-mac.sh` (copied to `~/Library/Fonts`).*
+
 [Fira Code](https://github.com/tonsky/FiraCode) is nice, but I'm not a fan of programming
 ligatures. Most applications let you turn them off, but macOS's Terminal.app, inexplicably,
 does not. So this is a version of the font with the all contextual alternate characters

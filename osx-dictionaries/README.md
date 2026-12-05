@@ -1,110 +1,108 @@
 # osx-dictionaries
 
-Spell-check vocabulary for macOS, tracked here so a fresh machine inherits
-accumulated words instead of starting blank — same idea as upstream sjml's
-`cspell-words.txt` for VS Code, just for the apps actually used day to day
-here (Word, BBEdit).
+Spell-check vocabulary for macOS, tracked here so a new machine starts with
+every word I've already taught it, instead of a blank list. It's the same
+idea as upstream sjml's `cspell-words.txt` for VS Code, applied to the apps
+I actually write in (Word, BBEdit, and other Mac apps).
 
-## `LocalDictionary`
-The one file you actually hand-edit. Plain UTF-8, one word per line.
-Symlinked to `~/Library/Spelling/LocalDictionary` — macOS's shared system
-spell-check word list. BBEdit doesn't keep its own dictionary; like most
-Cocoa apps (Mail, TextEdit, Notes, Safari, ...) it defers to this one via
-`NSSpellChecker`. This is set up by `install_dictionaries()` in
-[`install_symlinks.sh`](../install_symlinks.sh), which — along with the rest
-of that script's suffix-based conventions — breaks from them here since this
-file's destination is a fixed, hardcoded path rather than a name-derived one.
+## Using it
 
-## Word's custom dictionary
-Not tracked in this repo at all — it's a generated file, derived entirely
-from `LocalDictionary` by [`bin.homelink/syncdict`](../bin.homelink/syncdict)
-(`~/bin/syncdict` once installed), which runs automatically as part of
-`install_dictionaries()` on every install/re-run. Its live location is
-`~/Library/Group Containers/UBF8T346G9.Office/Custom Dictionary`, in Word's
-native UTF-16LE-with-CRLF format — kept in that format on write, never
-converted to plain text on disk.
+- **Add a word** in whatever app you're in: *Learn Spelling* in most Mac
+  apps, *Add to Dictionary* in Word. Or edit `LocalDictionary` here
+  directly (plain UTF-8, one word per line). Either way, the other side
+  picks it up automatically within moments, and the change shows up in
+  `git status`, ready to commit.
+- **Remove a word** from *both* `LocalDictionary` and Word's dictionary
+  (Word → Settings → Spelling & Grammar → Dictionaries → Edit). The sync
+  only ever adds words, so a word deleted from just one side comes back
+  from the other on the next sync.
+- **Sync by hand** any time with `syncdict`. It's always safe to run.
+- **New machine:** grant Full Disk Access to
+  `~/.dotfiles/bin.homelink/syncdict-agent` (System Settings → Privacy &
+  Security → Full Disk Access → +). Without it, automatic sync quietly
+  does nothing; running `syncdict` by hand still works.
+- **Sync seems stuck?** Check `/tmp/syncdict.err`. A permissions error
+  there means the Full Disk Access grant is missing or was lost.
 
-It can't be symlinked to `LocalDictionary` the way the system dictionary is:
-symlinking it once broke Word outright ("Remove" greyed out, "Edit..." did
-nothing in Word's own Dictionaries panel, and previously-learned words
-started getting flagged as misspelled). Word tracks a custom dictionary by
-more than its path — likely a security-scoped bookmark captured against the
-file's identity at the time it was added — and swapping in a symlink
-invalidated that reference. A generated copy avoids the problem.
+## How it fits together
 
-`syncdict` is a two-way merge, not a one-way overwrite: it reads whatever's
-currently in Word's live dictionary (in case you've used "Add to Dictionary"
-inside Word since the last sync), unions it with `LocalDictionary`, sorts the
-result case-insensitively, and writes the merged list back to *both* — so
-running it is always safe and never loses words learned on either side.
-Case variants (`Pneumatological` vs. `pneumatological`) are deduped on exact
-match only, so both are kept as distinct entries.
+There are two word lists, kept in step:
 
-Runs automatically via a LaunchAgent
+**`LocalDictionary` (this folder)** is the master copy. `install_symlinks.sh`
+symlinks it to `~/Library/Spelling/LocalDictionary`, the shared spelling
+list that macOS's own spell checker uses. BBEdit, Mail, TextEdit, Notes,
+Safari and most other Mac apps read and write that one list, so for them
+the symlink is all that's needed. This is the one file in the repo with a
+fixed destination rather than one derived from its name, so
+`install_dictionaries()` in [`install_symlinks.sh`](../install_symlinks.sh)
+links it explicitly.
+
+**Word's custom dictionary** is separate, and it isn't tracked here. It
+lives at `~/Library/Group Containers/UBF8T346G9.Office/Custom Dictionary`,
+in Word's own UTF-16LE format with CRLF line endings. It can't simply be
+symlinked like the other one: trying that once broke Word outright
+("Remove" greyed out, "Edit…" did nothing in Word's Dictionaries panel, and
+words it had already learned started getting flagged). Word seems to track
+the file by more than its path, probably with a security-scoped bookmark
+tied to the original file, and a symlink breaks that. So instead,
+[`bin.homelink/syncdict`](../bin.homelink/syncdict) merges the two lists:
+
+- It reads both, takes the union, sorts it case-insensitively, and writes
+  the result back to **both**. Words learned in Word flow into the repo,
+  and words added here flow into Word. Nothing gets overwritten.
+- Duplicates are removed only on an exact match, so case variants
+  (`Pneumatological` / `pneumatological`) are both kept.
+- It writes a file only when the content actually changes. Besides
+  avoiding needless churn, that's what stops the watcher (below) from
+  setting itself off in an endless loop, since it watches the same two
+  files the sync writes.
+- `install_symlinks.sh` runs one sync on every install or re-run.
+
+From then on, a LaunchAgent
 ([`osx-launchagents/com.jdickan.syncdict.plist`](../osx-launchagents/com.jdickan.syncdict.plist))
-watching both files with `WatchPaths` — edit either one and the other picks
-it up within moments, no manual step needed. Can still be run by hand any
-time (e.g. right after adding a word in Word, if you don't want to wait for
-the watcher):
-```shell-script
-syncdict
-```
+watches both files and re-syncs whenever either one changes.
 
-### Why the LaunchAgent runs a different binary than the `syncdict` command
+## Why the LaunchAgent runs a separate compiled program
 
-The LaunchAgent doesn't actually run `syncdict` - it runs a separate
-compiled binary, [`utility/syncdict-agent.rs`](../utility/syncdict-agent.rs),
-built to `bin.homelink/syncdict-agent` (gitignored - it's a build artifact,
-not tracked). This exists only because of a macOS permissions wrinkle:
-Word's Group Container is behind Full Disk Access protection. Running
-`syncdict` by hand from a terminal works fine because Terminal already has
-its own Full Disk Access grant, but a LaunchAgent-spawned process has none
-of its own - and critically, **that grant can't be scoped to a shell
-script**. macOS checks the identity of whatever process is actually
-performing the file I/O, which for an interpreted script is always the
-interpreter (`/bin/bash` under launchd's minimal environment, regardless of
-which script triggered it) - so granting Full Disk Access to the script's
-own path does nothing; it would have to go to `/bin/bash` itself, a much
-broader grant than just this one task. A compiled binary doesn't have that
-problem: it's its own process identity, so Full Disk Access can be granted
-to just this one executable. Hence `syncdict-agent.rs` duplicates
-`syncdict`'s merge logic natively (`iconv`'s job replaced by
-`char::decode_utf16`/`str::encode_utf16`) instead of calling it - it has to
-own the actual file I/O itself to be the thing macOS is checking permissions
-against.
+The LaunchAgent doesn't run the `syncdict` script. It runs
+`bin.homelink/syncdict-agent`, a small compiled program built from
+[`utility/syncdict-agent.rs`](../utility/syncdict-agent.rs). The program
+isn't tracked in git; it's built on each machine.
 
-`install_symlinks.sh`'s `install_dictionaries()` compiles it with a plain
-`rustc -O` (no Cargo project - it's dependency-free, std library only) if
-`rustc` is available, skipping quietly otherwise since this script runs
-before Homebrew exists on a truly fresh machine; `provision-mac.sh` re-runs
-`install_symlinks.sh` right after setting up the Rust toolchain to pick it
-up then. One-time manual step on a new machine: grant Full Disk Access to
-`~/.dotfiles/bin.homelink/syncdict-agent` in System Settings → Privacy &
-Security → Full Disk Access, or the LaunchAgent will fail silently (check
-`/tmp/syncdict.err` if words stop syncing).
+That's because of macOS permissions. Word's Group Container is protected
+by Full Disk Access. Running `syncdict` from Terminal works because
+Terminal has its own grant, but a LaunchAgent has none, and **the grant
+can't be given to a shell script.** macOS checks whichever program is
+actually reading the files, and for a script that's the interpreter
+(`/bin/bash`), not the script. Making it work would mean granting Full
+Disk Access to `/bin/bash` itself, which is far too broad for one small
+job. A compiled program is checked as itself, so the grant can go to just
+that one file. That's why `syncdict-agent.rs` reimplements the merge
+natively instead of calling the script: to be the program macOS checks,
+it has to do the file reading and writing itself. `tests/test_syncdict.sh`
+runs both versions against the same input to make sure they stay
+identical.
 
-Plain `rustc` output is ad-hoc signed with no fixed identifier, so its
-identity isn't stable across rebuilds - macOS's TCC treated every rebuild as
-a brand-new, never-seen-before binary and kept re-prompting ("syncdict-agent
-would like to access data from other apps") instead of remembering a prior
-grant. Fixed by explicitly re-signing after compiling
-(`codesign --force --sign - --identifier com.jdickan.syncdict-agent`) so the
-identity stays the same across every future rebuild - the grant should only
-ever need to happen once now.
+**How it gets built:** `install_dictionaries()` compiles it with a plain
+`rustc -O`. There's no Cargo project, since it uses only the standard
+library. If Rust isn't installed yet, as on a brand-new machine where this
+script runs before Homebrew exists, it skips quietly. `provision-mac.sh`
+re-runs `install_symlinks.sh` after setting up Rust, which builds it then.
 
-Being a union merge, it only ever *adds* words, never removes them - deleting
-a word from just one file doesn't stick, since the next sync (automatic or
-manual) re-adds it from whichever side still has it. To actually remove a
-word, delete it from both `LocalDictionary` and Word's live dictionary before
-the next sync runs.
+**Why it's re-signed after building:** plain `rustc` output has no stable
+identity, so macOS treated every rebuild as a brand-new program. It kept
+asking again ("syncdict-agent would like to access data from other apps")
+instead of remembering the earlier permission. The build step now re-signs
+it with a fixed identifier
+(`codesign --force --sign - --identifier com.jdickan.syncdict-agent`), so
+its identity survives rebuilds and the Full Disk Access grant only needs
+doing once.
 
-`syncdict` only writes a file when its content would actually change, which
-matters beyond avoiding needless mtime churn - it's what keeps the
-LaunchAgent from retriggering itself in an infinite loop, since it watches
-the very two files it writes to.
+## Encoding
 
-Encoding-wise, the merge pipeline (`iconv` for UTF-16LE↔UTF-8, plain
-byte-safe `sed`/`sort`/`awk` for the rest) has been verified round-trip-safe
-for Greek, Arabic, and Syriac, including precomposed combining characters
-(e.g. `Bardaiṣan`'s dot-below) — nothing gets silently mangled or dropped
-converting between formats.
+`syncdict` converts between Word's UTF-16LE and plain UTF-8 with `iconv`,
+and does everything else with `sed`, `sort`, and `awk` in a byte-safe way.
+It's been checked to round-trip Greek, Arabic, and Syriac, including
+combining accents such as the dot under the ṣ in `Bardaiṣan`, without
+losing or mangling anything. The Rust version uses the standard library's
+UTF-16 conversion instead of `iconv`.
