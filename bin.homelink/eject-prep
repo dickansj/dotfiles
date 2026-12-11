@@ -1,26 +1,26 @@
 #!/usr/bin/env bash
 
-# Clears out processes that hold external volumes open, so a following
-#   eject doesn't fail with "disk in use".
+# Unmounts every external drive, after first clearing out the processes that
+#   hold external volumes open (so the unmount doesn't fail with "in use").
 #
-# Actual ejecting is handled by Mountio (https://mountio.app), which has no
-#   scripting/automation API of its own - paired with it via a Keyboard
-#   Maestro macro (not tracked here; KM keeps macros in its own library, not
-#   files) bound to Shift+Option+Cmd+E:
-#     1. Execute Shell Script: ~/bin/eject-prep
-#     2. Execute AppleScript, targeting Mountio's status item by
-#        accessibility role rather than screen pixels (image matching broke
-#        under badge-count/Retina/light-dark changes):
-#          tell application "System Events"
-#              tell process "Mountio"
-#                  click menu bar item 1 of menu bar 1
-#                  delay 0.3
-#                  click menu item "Unmount all" of menu 1 of menu bar item 1 of menu bar 1
-#              end tell
-#          end tell
-#        Needs Accessibility access (System Settings > Privacy & Security >
-#        Accessibility) granted to "Keyboard Maestro Engine" specifically -
-#        the background process that runs macros, not the editor app.
+# Bound to Shift+Option+Cmd+E by a Keyboard Maestro macro ("Eject All"; not
+#   tracked here - KM keeps macros in its own library, not files) whose only
+#   action is Execute Shell Script: ~/bin/eject-prep. A failed unmount exits
+#   non-zero, so KM's failure notification says when a drive was left mounted.
+#
+# Unmounts rather than ejects, matching what Mountio's "Unmount all" did
+#   (it only ever calls DADiskUnmount): drives stay attached, so Mountio or
+#   Disk Utility can remount them without replugging. This used to drive
+#   Mountio's menu through System Events UI scripting instead, which broke
+#   on macOS 27: Mountio's status item stopped appearing in its process's
+#   accessibility tree at all (menu bar, Thaw's hidden bar, anywhere), and
+#   Mountio has no URL scheme, Shortcuts actions or AppleScript dictionary.
+#
+# Drives are found fresh each run (`diskutil list external physical`), so no
+#   volume names are hardcoded; the internal disk and mounted disk images are
+#   left alone. Each drive gets a few quick retries instead of one fixed
+#   pause: the killed thumbnail extensions get relaunched on demand, so a
+#   long wait gives them time to grab a file again.
 
 # tell Backblaze to chill for a second
 # /Applications/Backblaze.app/Contents/MacOS/bzcli action --pause-backup
@@ -28,10 +28,23 @@
 # the Finder's thumbnail creation process sometimes holds on to files too long
 ## annoying as heck when trying to eject!
 ## cf. https://github.com/Marginal/QuickLookVideo/issues/188
+## (killall exits non-zero when there was nothing to kill; that's fine)
 killall -v -q -9 QLVideo\ Codecs
 killall -v -q -9 QLVideo\ Formats
 killall -v -q -9 AudiovisualThumbnailExtension
 
-# if there was nothing to kill at the last command it will not exit clean
-## we don't really care; this is just about clearing out whatever exists
-exit 0
+failed=0
+for disk in $(diskutil list external physical | awk '/^\/dev\/disk/ {print $1}'); do
+    for attempt in 1 2 3; do
+        if diskutil unmountDisk "$disk"; then
+            break
+        fi
+        if [ "$attempt" -eq 3 ]; then
+            failed=1
+        else
+            sleep 0.5
+        fi
+    done
+done
+
+exit $failed

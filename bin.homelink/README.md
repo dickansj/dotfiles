@@ -45,7 +45,7 @@ setup. They're kept until there's a reason to drop them.
 
 | Command | What it does |
 |---|---|
-| `eject-prep` | Kills the QuickLook/thumbnail processes that keep external drives "in use", so ejecting works. Bound to a Keyboard Maestro macro alongside Mountio (setup in its header). *(upstream, extended)* |
+| `eject-prep` | Kills the QuickLook/thumbnail processes that keep external drives "in use", then unmounts every external drive. Bound to a Keyboard Maestro hotkey (setup in its header). *(upstream, extended)* |
 | `cleandrive` | Pick an external volume from a menu and strip Finder's `.DS_Store`/`._*`/`.Trashes` clutter from it. *(upstream)* |
 | `fat32_max_calc <video>` | Works out the bitrate budget that keeps a video under FAT32's 4 GB file limit. *(upstream)* |
 
