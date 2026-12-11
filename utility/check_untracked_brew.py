@@ -78,6 +78,17 @@ cask_data = get_json("cask.json", "https://formulae.brew.sh/api/cask.json")
 formula_by_name = {f["name"]: f for f in formula_data}
 cask_by_token = {c["token"]: c for c in cask_data}
 
+# the reverse direction too: when Homebrew renames something, migrating
+#   an install leaves a compat symlink under the OLD name (e.g.
+#   Caskroom/balenaetcher -> etcher), so `brew list` reports both names
+#   even though the Brewfile tracks only the current one
+for t in list(tracked_formulae):
+    if t in formula_by_name:
+        tracked_formulae |= set(formula_by_name[t].get("oldnames") or [])
+for t in list(tracked_casks):
+    if t in cask_by_token:
+        tracked_casks |= set(cask_by_token[t].get("old_tokens") or [])
+
 print("Formulae not in Brewfile:")
 for name in installed(["brew", "leaves"]):
     if name in KNOWN_UNMANAGED:

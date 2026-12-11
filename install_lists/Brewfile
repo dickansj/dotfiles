@@ -215,7 +215,6 @@ cask 'anki'
 cask 'applepi-baker'
 cask 'arduino-ide'
 cask 'audio-hijack' # license
-cask 'balenaetcher'
 cask 'basictex'
 cask 'bbedit' # license
 cask 'bettertouchtool' # license
@@ -231,6 +230,7 @@ cask 'dhs'
 cask 'discord'
 cask 'drivedx' # license
 cask 'epic-games'
+cask 'etcher' # formerly 'balenaetcher'
 cask 'etrecheckpro'
 cask 'fiji'
 cask 'firefox'
