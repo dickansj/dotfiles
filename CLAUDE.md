@@ -352,6 +352,8 @@ No secrets live in this repo. The split points:
     string vs. "show filesystem status" — GNU's doesn't even error, it
     just silently succeeds with garbage output, so branch on `uname`
     explicitly rather than relying on one command failing).
+  - `test_run_translate.sh`: `run-translate` with a stub Python - asks for
+    the DeepL key once, stores one private copy, leaves nothing in the shell.
   - `test_cleandrive.sh`: `cleandrive` against fake volumes, checking it only
     ever deletes from the chosen one (spaces in names, invalid choices).
   - `test_provision_mac.sh`: just the pieces of `provision-mac.sh` that can

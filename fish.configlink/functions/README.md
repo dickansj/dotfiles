@@ -100,10 +100,10 @@ run-translate input.pdf output.pdf [--lang EN] [--txt]
 ```
 Translates a PDF via the DeepL API (see [`utility/translate_pdf.py`](../../utility/translate_pdf.py)).
 On first run, creates a Python venv at `utility/deepl-env/`, installs
-dependencies, and prompts for a DeepL API key (saved into the venv's own
-`activate-deepl.fish` so it's only set while that venv is active). Detects
-Free vs. Pro plan automatically. Sources the venv's activate/deactivate scripts
-around the translation call so your shell's Python environment is untouched
-afterward. Those activate/deactivate scripts live inside the generated
-venv (`utility/deepl-env/bin/`), which the repo's `.gitignore` excludes, so the API key
-never touches a tracked file.
+dependencies, and asks for a DeepL API key. The key is saved to
+`utility/deepl-env/deepl-api-key` (readable only by you); delete that file to
+be asked again. If `DEEPL_API_KEY` is already set, that's used instead.
+Detects Free vs. Pro plan automatically. The venv is never activated and the
+key is passed only to the translation command, so neither is left behind in
+your shell. The repo's `.gitignore` excludes the whole `deepl-env/` folder, so
+the key never touches a tracked file.

@@ -20,7 +20,7 @@ fish.configlink/fish_variables
 # appended to by every provision-mac.sh run
 provision_timing.txt
 
-# run-translate's venv, which stores the DeepL API key in bin/activate-deepl.fish.
+# run-translate's venv, which stores the DeepL API key in deepl-api-key.
 #   `python3 -m venv` writes its own catch-all .gitignore only on Python 3.13+,
 #   so don't rely on that alone.
 utility/deepl-env/
