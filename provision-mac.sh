@@ -178,7 +178,9 @@ $HBBASE/opt/rustup/bin/cargo install cargo-update
 #   hand in the meantime - this is just a heads-up so it isn't discovered
 #   later as "why did Word's dictionary silently stop updating."
 if [ -x "$HOME/bin/syncdict-agent" ]; then
-  syncdictErr=$("$HOME/bin/syncdict-agent" 2>&1 >/dev/null)
+  # (|| true: the agent exits nonzero in exactly the case this is looking
+  #   for, and with set -e that would abort before the warning prints)
+  syncdictErr=$("$HOME/bin/syncdict-agent" 2>&1 >/dev/null) || true
   if [ -n "$syncdictErr" ]; then
     echo "⚠️  syncdict-agent couldn't access Word's dictionary - Full Disk Access"
     echo "   probably isn't granted yet. Automatic dictionary sync won't work"
@@ -188,6 +190,12 @@ if [ -x "$HOME/bin/syncdict-agent" ]; then
 fi
 
 timerData "POST-RUST"
+
+# Everything from here on is independent preference-setting: one command
+#   failing (an app that isn't installed yet, a domain macOS now protects, a
+#   flag Apple removed) shouldn't cost all the settings after it. Errors
+#   still print; they just don't stop the run.
+set +e
 
 # set up Terminal
 cp ./resources/FiraMod/*.ttf $HOME/Library/Fonts/
@@ -225,9 +233,10 @@ qlmanage -r
 qlmanage -r cache
 
 # set up default associations
-# (Launch Services caches aggressively; a set can silently no-op without a rebuild)
+# (Launch Services has to know about the freshly installed apps first, or a set
+#   can silently no-op. This used to be `lsregister -kill`, which macOS removed.)
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -r -apps local,system,user
 duti ~/.duti
-/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -kill -r -domain local -domain system -domain user
 
 # this will pop a permissions window, but no way around it
 #   (this is a good thing to have security around, I will agree)

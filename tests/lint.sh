@@ -117,6 +117,12 @@ if [ -n "$bad" ]; then
   done <<<"$bad"
 fi
 
+# Homebrew won't load anything from an untrusted third-party tap, and a new
+#   Mac trusts nothing. Invisible on a machine that already trusts them.
+while IFS= read -r line; do
+  err "third-party Brewfile entry needs \`trusted: true\`: $line"
+done < <(grep -E "^[[:space:]]*(brew|cask)[[:space:]]+['\"][^'\"]+/" install_lists/Brewfile | grep -vE "^[^#]*trusted: true")
+
 # ── 7. No install-suffix files below the installer's reach ──────────────
 # install_symlinks.sh finds *.symlink/*.homelink/*.configlink at maxdepth 2
 #   only; one nested deeper is silently never installed. (gui-editors/ is

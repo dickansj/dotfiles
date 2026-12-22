@@ -96,6 +96,40 @@ check_impl() {
   if [ "$sum_before" != "$sum_after" ]; then
     err "$label: re-running changed the files (not idempotent)"
   fi
+
+  # A bad read must never be treated as an empty list: both versions once
+  #   overwrote a dictionary they couldn't read, losing its words.
+  echo "· $label: unreadable input leaves both files alone"
+  cp "$canonical" "$fake_home/canonical.good"
+  cp "$worddict" "$fake_home/worddict.good"
+
+  printf 'apple\n\xff\xfe\nzebra\n' >"$canonical"
+  check_refuses "$label: invalid UTF-8 in LocalDictionary"
+  cp "$fake_home/canonical.good" "$canonical"
+
+  # a lone high surrogate, then a normal line ending
+  printf '\xff\xfea\0\x00\xd8\r\0\n\0' >"$worddict"
+  check_refuses "$label: invalid UTF-16 in Word's dictionary"
+  printf '\xff\xfea\0b' >"$worddict"
+  check_refuses "$label: truncated Word dictionary"
+  cp "$fake_home/worddict.good" "$worddict"
+
+  if [ "$(id -u)" -ne 0 ]; then # root ignores file modes
+    echo "only-in-canonical" >>"$canonical"
+    chmod 000 "$worddict"
+    check_refuses "$label: permission denied on Word's dictionary"
+  fi
+}
+
+# uses check_impl's locals (bash scopes them dynamically)
+check_refuses() {
+  local before after status
+  before=$(cksum <"$canonical"; ls -li "$worddict")
+  HOME="$fake_home" "$bin" >"$fake_home/refuse.log" 2>&1
+  status=$?
+  after=$(cksum <"$canonical"; ls -li "$worddict")
+  [ $status -ne 0 ] || err "$1: exited 0 instead of refusing"
+  [ "$before" = "$after" ] || err "$1: a dictionary was rewritten"
 }
 
 check_impl "syncdict (bash)" "$REPO_ROOT/bin.homelink/syncdict"
@@ -108,8 +142,11 @@ if rustc --version >/dev/null 2>&1; then
   # `-t NAME` without explicit X's works on BSD/macOS mktemp but fails on
   #   GNU/Linux mktemp ("too few X's in template") - seen for real on
   #   GitHub's ubuntu-latest CI runner. Explicit XXXXXX is portable to both.
-  agent_bin="$(mktemp -t 'syncdict-agent.XXXXXX')"
-  CLEANUP_PATHS+=("$agent_bin")
+  # Its own directory, since rustc names intermediate files after the output
+  #   and two test runs at once would clobber each other's.
+  agent_dir="$(mktemp -d -t 'syncdict-agent.XXXXXX')"
+  CLEANUP_PATHS+=("$agent_dir")
+  agent_bin="$agent_dir/syncdict-agent"
   if compile_log=$(rustc -O -o "$agent_bin" "$REPO_ROOT/utility/syncdict-agent.rs" 2>&1); then
     check_impl "syncdict-agent (rust)" "$agent_bin"
   else

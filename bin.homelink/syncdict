@@ -20,6 +20,13 @@ wordDict="$HOME/Library/Group Containers/UBF8T346G9.Office/Custom Dictionary"
 mkdir -p "$(dirname "$canonical")"
 touch "$canonical"
 
+# Refuse to go on if either list can't be read cleanly. Treating a bad read
+#   as an empty list would write the merge back without those words.
+if ! iconv -f UTF-8 -t UTF-8 "$canonical" > /dev/null 2>&1; then
+  echo "syncdict: $canonical is unreadable or not valid UTF-8; nothing changed." >&2
+  exit 1
+fi
+
 wordWords=""
 if [ -e "$wordDict" ]; then
   # Word's file is UTF-16LE with a BOM and CRLF line endings; strip all
@@ -27,7 +34,12 @@ if [ -e "$wordDict" ]; then
   #   UTF-16) is deliberate - it keeps iconv from guessing byte order, so
   #   the leading BOM comes through as a literal U+FEFF character to strip
   #   ourselves, rather than being silently consumed.
-  wordWords=$(iconv -f UTF-16LE -t UTF-8 "$wordDict" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r')
+  #   Decoded on its own line, not in a pipeline, so a failure is caught.
+  if [ ! -r "$wordDict" ] || ! decoded=$(iconv -f UTF-16LE -t UTF-8 "$wordDict" 2>/dev/null); then
+    echo "syncdict: $wordDict is unreadable or not valid UTF-16LE; nothing changed." >&2
+    exit 1
+  fi
+  wordWords=$(printf '%s\n' "$decoded" | sed '1s/^\xEF\xBB\xBF//' | tr -d '\r')
 fi
 
 # Union of both lists, sorted case-insensitively for readability, but

@@ -26,7 +26,7 @@ allow = [
     r"^rcmdnk/file/",
     r"^melonamin/formulae/",
     r"^ttscoff/thelab/",
-    r"^updatest@",
+    r"^updatest/tap/",
 ]
 
 brews = []

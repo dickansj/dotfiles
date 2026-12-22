@@ -52,6 +52,8 @@ tied to the original file, and a symlink breaks that. So instead,
   and words added here flow into Word. Nothing gets overwritten.
 - Duplicates are removed only on an exact match, so case variants
   (`Pneumatological` / `pneumatological`) are both kept.
+- If either list can't be read cleanly (no permission, or damaged text), it
+  stops with an error and changes nothing.
 - It writes a file only when the content actually changes. Besides
   avoiding needless churn, that's what stops the watcher (below) from
   setting itself off in an endless loop, since it watches the same two
@@ -89,14 +91,16 @@ library. If Rust isn't installed yet, as on a brand-new machine where this
 script runs before Homebrew exists, it skips quietly. `provision-mac.sh`
 re-runs `install_symlinks.sh` after setting up Rust, which builds it then.
 
-**Why it's re-signed after building:** plain `rustc` output has no stable
-identity, so macOS treated every rebuild as a brand-new program. It kept
-asking again ("syncdict-agent would like to access data from other apps")
-instead of remembering the earlier permission. The build step now re-signs
-it with a fixed identifier
-(`codesign --force --sign - --identifier com.jdickan.syncdict-agent`), so
-its identity survives rebuilds and the Full Disk Access grant only needs
-doing once.
+**Rebuilding it loses the Full Disk Access grant.** The binary is ad-hoc
+signed (there's no developer certificate), so macOS ties the grant to that
+exact build. The fixed identifier it's signed with
+(`com.jdickan.syncdict-agent`) doesn't change that; checked on macOS 27,
+where a rebuild went from working to "Operation not permitted".
+`install_symlinks.sh` only rebuilds when `syncdict-agent.rs` has changed, and
+prints a reminder when it does. To grant it again, remove the old
+`syncdict-agent` entry from the Full Disk Access list with −, then add the
+file back with +. Until then the agent changes nothing, and running
+`syncdict` from Terminal still works.
 
 ## Encoding
 

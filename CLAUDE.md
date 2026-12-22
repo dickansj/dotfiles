@@ -177,7 +177,9 @@ Homebrew via `install_lists/Brewfile` is the primary package manager —
 formulae, casks, Mac App Store apps (`mas`), and taps all live there in one
 file, organized into commented sections (shells/utils, languages, dev tools,
 GUI apps, fonts, drivers, MAS). Add new packages to the matching section
-rather than the end of the file. `utility/audit-brewfile.py` validates it
+rather than the end of the file. Anything from a third-party tap must be
+written tap-qualified with `trusted: true` (Homebrew refuses untrusted taps,
+and a new Mac trusts nothing, so it only fails there; `lint.sh` checks). `utility/audit-brewfile.py` validates it
 (see Working conventions below for details — it's also run as a pre-flight
 gate in `provision-mac.sh` now, before any installing starts, not just via
 CI); `utility/check_untracked_brew.py` checks the opposite direction —
@@ -341,7 +343,8 @@ No secrets live in this repo. The split points:
     dictionary-sync implementations — the `syncdict` bash script and a
     freshly-compiled `syncdict-agent` — asserting identical behavior, since
     they're independent implementations of the same merge logic and
-    nothing else would catch them drifting apart.
+    nothing else would catch them drifting apart. Also asserts both refuse
+    to write anything when either dictionary can't be read cleanly.
   - Two portability bugs specifically worth remembering if writing more
     shell-based tests: `mktemp -t NAME` needs an explicit `XXXXXX` template
     (BSD mktemp tolerates a bare prefix; GNU mktemp errors on it), and
@@ -349,7 +352,10 @@ No secrets live in this repo. The split points:
     string vs. "show filesystem status" — GNU's doesn't even error, it
     just silently succeeds with garbage output, so branch on `uname`
     explicitly rather than relying on one command failing).
-  - Not covered, and not easily fixable: `provision-mac.sh` itself (real,
+  - `test_provision_mac.sh`: just the pieces of `provision-mac.sh` that can
+    run safely - the Full Disk Access warning block with a stub agent under
+    `set -e`, and that `set +e` precedes the preferences section.
+  - Not covered, and not easily fixable: the rest of `provision-mac.sh` (real,
     non-idempotent system mutation — Homebrew, `defaults write`, Dock,
     Rosetta — can't safely run in CI), and the `utility/check_*.py`/
     `audit-brewfile.py` scripts (need live Homebrew state; installing the

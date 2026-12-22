@@ -319,15 +319,18 @@ on every push, on both Ubuntu and macOS. It covers:
   once with Rust unavailable.
 - **`test_provision_linux.sh`**: `provision-linux.sh`, with git, vim,
   and curl stubbed out.
+- **`test_provision_mac.sh`**: the few parts of `provision-mac.sh` that can
+  run safely on their own.
 - **`test_fish.sh`**: fish starts cleanly on a machine missing optional
   tools, and the prompt renders in the cases that have broken it before.
 - **`test_syncdict.sh`**: both dictionary-sync implementations handle
-  non-Latin text and give identical results.
+  non-Latin text, give identical results, and refuse to overwrite a
+  dictionary they can't read.
 
 A second workflow (`check-brewfile.yml`, on push and weekly) checks
 every Brewfile entry against the live Homebrew and App Store catalogs.
 Run it locally with `python3 utility/audit-brewfile.py`.
-`provision-mac.sh` itself isn't tested: it changes too much of a real
+The rest of `provision-mac.sh` isn't tested: it changes too much of a real
 system to run in CI.
 
 ## Troubleshooting

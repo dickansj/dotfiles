@@ -19,11 +19,29 @@
 use std::collections::HashSet;
 use std::env;
 use std::fs;
+use std::io::ErrorKind;
 use std::path::PathBuf;
+use std::process::exit;
+
+// Stop before anything is written. Treating a bad read as an empty list
+//   would write the merge back without those words.
+fn refuse(path: &PathBuf, why: &str) -> ! {
+    eprintln!("syncdict-agent: {}: {}; nothing changed.", path.display(), why);
+    exit(1);
+}
+
+// A missing file is a legitimately empty list; any other failure is not.
+fn read_or_refuse(path: &PathBuf) -> Vec<u8> {
+    match fs::read(path) {
+        Ok(b) => b,
+        Err(e) if e.kind() == ErrorKind::NotFound => Vec::new(),
+        Err(e) => refuse(path, &e.to_string()),
+    }
+}
 
 fn read_lines_utf8(path: &PathBuf) -> Vec<String> {
-    fs::read_to_string(path)
-        .unwrap_or_default()
+    String::from_utf8(read_or_refuse(path))
+        .unwrap_or_else(|_| refuse(path, "not valid UTF-8"))
         .lines()
         .map(|s| s.to_string())
         .filter(|s| !s.is_empty())
@@ -31,12 +49,12 @@ fn read_lines_utf8(path: &PathBuf) -> Vec<String> {
 }
 
 fn read_lines_utf16le(path: &PathBuf) -> Vec<String> {
-    let bytes = match fs::read(path) {
-        Ok(b) => b,
-        Err(_) => return Vec::new(),
-    };
-    if bytes.len() < 2 {
+    let bytes = read_or_refuse(path);
+    if bytes.is_empty() {
         return Vec::new();
+    }
+    if bytes.len() % 2 != 0 {
+        refuse(path, "not valid UTF-16LE");
     }
     // Word's file starts with a UTF-16LE BOM (FF FE) - skip it rather
     //   than decoding it as a character.
@@ -50,8 +68,8 @@ fn read_lines_utf16le(path: &PathBuf) -> Vec<String> {
         .map(|c| u16::from_le_bytes([c[0], c[1]]))
         .collect();
     let decoded: String = char::decode_utf16(units)
-        .map(|r| r.unwrap_or('\u{FFFD}'))
-        .collect();
+        .collect::<Result<String, _>>()
+        .unwrap_or_else(|_| refuse(path, "not valid UTF-16LE"));
     decoded
         .replace('\r', "")
         .lines()

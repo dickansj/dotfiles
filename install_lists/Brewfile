@@ -1,5 +1,8 @@
+# Homebrew refuses to load anything from a third-party tap until it's trusted,
+#   and a new Mac trusts nothing - so every tap-qualified entry in this file
+#   needs `trusted: true` or `brew bundle` fails (tests/lint.sh checks).
 tap 'rcmdnk/file'     # a few other features for alternate brew file management
-brew 'rcmdnk/file/brew-file'      # config.fish turns on its `brew` wrapper, which
+brew 'rcmdnk/file/brew-file', trusted: true # config.fish turns on its `brew` wrapper, which
                       #   records installs in ~/.config/brewfile/Brewfile -
                       #   NOT this file; see README's "Two Brewfiles"
                       # https://homebrew-file.readthedocs.io/en/latest/
@@ -304,8 +307,10 @@ cask 'zoom'
 cask 'zotero'
 
 # updatest - https://github.com/updatest
-tap 'updatest/tap'
-cask 'updatest@beta'
+#   (URL spelled out because the repo isn't named homebrew-tap, which is
+#   where a bare `tap 'updatest/tap'` would look, and 404)
+tap 'updatest/tap', 'https://github.com/updatest/tap.git'
+cask 'updatest/tap/updatest@beta', trusted: true
 
 # swiftbar - https://github.com/swiftbar/SwiftBar
 cask 'swiftbar'
@@ -336,10 +341,10 @@ cask 'font-scheherazade'            # ar
 # SJML (upstream author) tools
 # https://github.com/sjml
 tap  'sjml/sjml'
-brew 'sjml/sjml/beschi'
-brew 'sjml/sjml/paper'
-brew 'sjml/sjml/secure-pbcopy'
-cask 'sjml/sjml/dotfile-watcher'
+brew 'sjml/sjml/beschi', trusted: true
+brew 'sjml/sjml/paper', trusted: true
+brew 'sjml/sjml/secure-pbcopy', trusted: true
+cask 'sjml/sjml/dotfile-watcher', trusted: true
 
 # drivers
 cask 'sonos'
