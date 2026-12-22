@@ -24,6 +24,13 @@ err() {
   fails=$((fails + 1))
 }
 
+# rustup looks for its toolchains under $HOME, so in a throwaway one it
+#   would download the whole 1GB+ Rust toolchain just to answer
+#   `rustc --version`. Point it at the real one if there is one.
+if [ -d "${RUSTUP_HOME:-$HOME/.rustup}" ]; then
+  export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+fi
+
 # lay the repo out the way bootstrap.sh does (~/.dotfiles), minus git
 #   metadata and the big gitignored caches
 mkdir -p "$FAKE_HOME/.dotfiles"

@@ -73,6 +73,13 @@ setup_fake_home() {
 }
 
 echo "· first run: SSH config, Projects symlink, git re-init sequence"
+# rustup looks for its toolchains under $HOME, so in a throwaway one it
+#   would download the whole 1GB+ Rust toolchain just to answer
+#   `rustc --version`. Point it at the real one if there is one.
+if [ -d "${RUSTUP_HOME:-$HOME/.rustup}" ]; then
+  export RUSTUP_HOME="${RUSTUP_HOME:-$HOME/.rustup}"
+fi
+
 FAKE_HOME="$(setup_fake_home)"
 CLEANUP_PATHS+=("$FAKE_HOME")
 STUB_BIN="$FAKE_HOME/stub-bin"
