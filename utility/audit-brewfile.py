@@ -1,7 +1,8 @@
 # processes the brewfile and checks it against the public Homebrew API
-#   to see if any of the formulae have been dropped. Missing or disabled
-#   entries fail the audit; deprecated ones (still installable, but on the
-#   way out) only print a warning.
+#   to see if any of the formulae have been dropped. Entries that are
+#   missing, disabled, or capped at an older macOS fail the audit, since any
+#   of those stops `brew bundle` on a new Mac; deprecated ones (still
+#   installable, but on the way out) only print a warning.
 
 
 import os
@@ -111,6 +112,16 @@ def check_allowed(string):
             return True
     return False
 
+# the newest macOS an entry installs on, or None if it has no upper limit.
+#   Homebrew only sets one once something has broken on a later release, so
+#   any limit at all means a new Mac can't install it.
+def macos_limit(entry):
+    for req in entry.get("requirements") or []:  # formulae
+        if req["name"] == "maximum_macos":
+            return req["version"]
+    limit = (entry.get("depends_on") or {}).get("maximum_macos")  # casks
+    return ", ".join(limit["<="]) if limit else None
+
 def check_entry(kind, name, catalog):
     if check_allowed(name):
         return
@@ -119,6 +130,8 @@ def check_entry(kind, name, catalog):
         errs.append([kind, name])
     elif entry.get("disabled"):
         errs.append([kind, f"{name} (disabled: {entry.get('disable_reason')})"])
+    elif macos_limit(entry):
+        errs.append([kind, f"{name} (won't install on macOS newer than {macos_limit(entry)})"])
     elif entry.get("deprecated"):
         note = f"deprecated: {entry.get('deprecation_reason')}"
         if entry.get("disable_date"):

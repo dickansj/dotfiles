@@ -78,7 +78,6 @@ brew 'felinks'
 brew 'iperf3'
 brew 'openssl'
 brew 'openconnect'
-brew 'wifi-password'
 brew 'xxhash'
 brew 'rsync' # macOS now bundles the feature-limited openrsync instead
 brew 'rclone'
