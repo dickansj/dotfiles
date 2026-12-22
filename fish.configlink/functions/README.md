@@ -88,7 +88,7 @@ space.
 Fish's designated hook for custom key bindings — called automatically on shell
 init. Here it just delegates to `fzf_key_bindings` if that function is defined.
 fzf's bindings (Ctrl-R history, Ctrl-T files, Alt-C cd) are set up by
-[`conf.d/fzf.fish`](../conf.d/fzf.fish) via `fzf --fish | source`, which defines
+[`conf.d/fzf.fish`](../conf.d/fzf.fish) from a cached copy of `fzf --fish`'s output, which defines
 and invokes `fzf_key_bindings` on its own — this hook re-invoking it is a
 harmless no-op. (An earlier setup symlinked the Homebrew keg's
 `key-bindings.fish` into this directory, but the link hardcoded the Intel

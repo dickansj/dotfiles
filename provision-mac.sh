@@ -84,10 +84,7 @@ if [[ ! $masSignedIn =~ ^[Yy]$ ]]; then
   exit 1
 fi
 
-# Turning off quarantine for casks; assuming I trust any apps that
-#   made it into the Brewfile. *slightly* perilous, though.
-HOMEBREW_CASK_OPTS="--no-quarantine" \
-  $HBBIN/brew bundle install --file=$DOTFILES_ROOT/install_lists/Brewfile
+$HBBIN/brew bundle install --file=$DOTFILES_ROOT/install_lists/Brewfile
 
 # set fish as user shell
 targetShell="$HBBIN/fish"
@@ -377,11 +374,7 @@ defaults write com.apple.universalaccess HIDScrollZoomModifierMask -int 262144
 defaults write com.apple.screensaver askForPassword -int 1
 defaults write com.apple.screensaver askForPasswordDelay -float 300.0
 
-# Set screen saver to Drift (blue) with visible clock
-defaults -currentHost write com.apple.screensaver modulePath -string "/System/Library/Screen Savers/Drift.saver"
-defaults -currentHost write com.apple.screensaver moduleName -string "Drift"
-defaults -currentHost write com.apple.screensaver moduleDict -dict moduleName "Drift" path "/System/Library/Screen Savers/Drift.saver" type 0
-defaults -currentHost write com.apple.ScreenSaver.Drift ColorScheme -string "blues"
+# Show the clock on the screen saver
 defaults -currentHost write com.apple.screensaver showClock -bool true
 
 # Show the full URL in the address bar (note: this still hides the scheme)
@@ -511,7 +504,6 @@ declare -a dockList=(\
   /Applications/Setapp/ChronoSync\ Express.app \
   /Applications/Hazel.app \
   /Applications/Setapp/HoudahSpot.app \
-  /Applications/Pastebot.app \
   /Applications/Setapp/Session.app \
   /Applications/Tailscale.app \
   /Applications/Anki.app \

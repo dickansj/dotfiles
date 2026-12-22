@@ -199,15 +199,16 @@ Two more standalone `utility/` diagnostics, same pattern as the two above:
 above. `check_orphaned_symlinks.py` is a small hand-maintained registry
 checking whether a `*.symlink`'s target tool is actually installed (same
 failure mode as `devbox_no_prompt`/`condarc.symlink`/`ipython.symlink`/
-`virtualenv.symlink`, all removed this session). All three of these plus
+`virtualenv.symlink`, all since removed). These two and
 `check_untracked_brew.py` are hooked into `bin.homelink/envup`'s
 `all_check()`, so bare `envup` (which already defaults to `check all`)
-surfaces all four automatically.
+surfaces all three automatically. `audit-brewfile.py` isn't: it runs in CI
+and as `provision-mac.sh`'s pre-flight check.
 
 `envup` also has a fifth env, `cargo`, alongside the original
 `brew`/`cask`/`mas`/`rust` — it checks/updates cargo-installed binaries
 (currently just `pay-respects`) via the `cargo-update` crate rather than a
-hand-rolled diagnostic like the four above, since `cargo install-update`
+hand-rolled diagnostic like the ones above, since `cargo install-update`
 already does that job generically for anything cargo installs, not just
 one hardcoded tool. See the Rust specifically note above for why this
 needed its own env in the first place (`rustup update stable` doesn't
