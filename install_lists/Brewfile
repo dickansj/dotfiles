@@ -240,7 +240,6 @@ cask 'firefox'
 cask 'firefox@developer-edition'
 cask 'fission' # license
 cask 'fluid'
-cask 'flux-app'
 cask 'freecad'
 cask 'gog-galaxy'
 cask 'google-chrome'
