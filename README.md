@@ -319,6 +319,8 @@ on every push, on both Ubuntu and macOS. It covers:
   once with Rust unavailable.
 - **`test_provision_linux.sh`**: `provision-linux.sh`, with git, vim,
   and curl stubbed out.
+- **`test_cleandrive.sh`**: `cleandrive` only deletes from the drive you
+  picked.
 - **`test_provision_mac.sh`**: the few parts of `provision-mac.sh` that can
   run safely on their own.
 - **`test_fish.sh`**: fish starts cleanly on a machine missing optional

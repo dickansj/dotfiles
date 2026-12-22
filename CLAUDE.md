@@ -352,6 +352,8 @@ No secrets live in this repo. The split points:
     string vs. "show filesystem status" — GNU's doesn't even error, it
     just silently succeeds with garbage output, so branch on `uname`
     explicitly rather than relying on one command failing).
+  - `test_cleandrive.sh`: `cleandrive` against fake volumes, checking it only
+    ever deletes from the chosen one (spaces in names, invalid choices).
   - `test_provision_mac.sh`: just the pieces of `provision-mac.sh` that can
     run safely - the Full Disk Access warning block with a stub agent under
     `set -e`, and that `set +e` precedes the preferences section.

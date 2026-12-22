@@ -3,15 +3,22 @@
 # cleans up the turds left behind by the Finder on external drives
 #   (useful for plugging media drives into TVs which don't know
 #    what do to with said files)
+# Backup drives (names ending in "TM", or with "CCC" in them), the macOS
+#   Recovery drive and the boot disk are left off the menu.
 
 BASEDIR="/Volumes/"
-SKIPS=("Time Machine" "Macintosh HD" "com.apple.TimeMachine.localsnapshots")
+SKIPS=("Time Machine" "Macintosh HD" "Recovery" "com.apple.TimeMachine.localsnapshots")
 
 # exact-match against the skip list; the old substring-in-"${SKIPS[@]}"
 #   regex trick concatenated the array, so one entry being a prefix of a
 #   volume name could false-positive
 should_skip() {
     local name=$1 s
+    # backup drives, by my naming convention ("Guji TM", "Guji CCC"):
+    #   Time Machine and Carbon Copy Cloner backups shouldn't be edited
+    case $name in
+        *" TM" | *" CCC" | *" CCC "*) return 0 ;;
+    esac
     for s in "${SKIPS[@]}"; do
         if [[ $s == "$name" ]]; then
             return 0
@@ -22,6 +29,8 @@ should_skip() {
 
 VOLS=()
 for v in "$BASEDIR"*; do
+    # the boot disk shows up here as a symlink to /, whatever it's named
+    [[ -d $v && ! -L $v ]] || continue
     if ! should_skip "${v:${#BASEDIR}}"; then
         VOLS+=("${v:${#BASEDIR}}")
     fi
@@ -30,13 +39,17 @@ done
 echo "Choose a drive to clean up:"
 select vol in "${VOLS[@]}"
 do
+    # an invalid choice leaves $vol empty, which would mean all of /Volumes
+    if [[ -z $vol ]]; then
+        echo "Not one of the choices; try again (Ctrl-C to quit)."
+        continue
+    fi
     volpath=$BASEDIR$vol
-    echo $volpath
-    pushd $volpath
-        dot_clean -m $volpath
-        find . -name '*.DS_Store' -type f -delete
-        find . -name '.Trashes' -type d -delete
-    popd
+    echo "$volpath"
+    # never fall through to deleting from whatever directory we started in
+    cd "$volpath" || exit 1
+    dot_clean -m "$volpath"
+    find . -name '*.DS_Store' -type f -delete
+    find . -name '.Trashes' -type d -delete
     exit
 done
-
