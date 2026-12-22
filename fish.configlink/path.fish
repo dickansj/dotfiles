@@ -34,6 +34,7 @@ end
 ## Installed stuff (mostly from Homebrew)
 set -a myPath /opt/homebrew/opt/imagemagick-full/bin
 set -a myPath /opt/homebrew/opt/ffmpeg-full/bin
+set -a myPath /opt/homebrew/opt/curl/bin
 set -a myPath /opt/homebrew/opt/ruby/bin
 set -a myPath /opt/homebrew/opt/rustup/bin
 set -a myPath /opt/homebrew/opt/sqlite/bin

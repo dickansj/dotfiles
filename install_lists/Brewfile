@@ -69,6 +69,7 @@ brew 'perl'
 
 # network stuff
 brew 'wget'
+brew 'curl' # newer than Apple's; path.fish puts it first
 brew 'aria2'
 brew 'nmap'
 brew 'tcptraceroute'

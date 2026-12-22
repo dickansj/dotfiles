@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+# Convert a Word file to Markdown, printed to stdout, minus the backslashes
+#   pandoc puts in front of every square bracket.
+# Usage: docx2md input.docx > output.md
+
+set -o pipefail
+
+[ -n "$1" ] || {
+    echo "Usage: docx2md input.docx > output.md" >&2
+    exit 1
+}
+
+command -v pandoc >/dev/null 2>&1 || {
+    echo "docx2md: pandoc not found" >&2
+    exit 1
+}
+
+pandoc --from docx --to markdown "$1" \
+    | sed -e 's/\\\([][]\)/\1/g'

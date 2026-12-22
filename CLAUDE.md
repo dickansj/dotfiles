@@ -375,6 +375,7 @@ No secrets live in this repo. The split points:
   schedule from inactivity) — fixed and re-enabled in this session. The
   script now accounts for Homebrew's formula aliases and cask `old_tokens`
   when checking names, so a real failure means something's actually gone
+  or disabled; packages that are only deprecated print a warning instead
   (confirm with `python3 utility/audit-brewfile.py` locally, which caches
   `utility/formula.json`/`cask.json` for a week — delete them to force a
   fresh fetch sooner). `check_untracked_brew.py` shares the same cache

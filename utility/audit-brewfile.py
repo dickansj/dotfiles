@@ -1,5 +1,7 @@
 # processes the brewfile and checks it against the public Homebrew API
-#   to see if any of the formulae have been dropped.
+#   to see if any of the formulae have been dropped. Missing or disabled
+#   entries fail the audit; deprecated ones (still installable, but on the
+#   way out) only print a warning.
 
 
 import os
@@ -86,20 +88,22 @@ def get_catalog(path, url):
 formulae_json = get_catalog("./formula.json", "/api/formula.json")
 cask_json = get_catalog("./cask.json", "/api/cask.json")
 
-formula_list = set()
+formula_map = {}
 for f in json.loads(formulae_json):
-    formula_list.add(f['name'])
-    formula_list.update(f.get('aliases') or [])
-    formula_list.update(f.get('oldnames') or [])
+    formula_map[f['name']] = f
+    for name in (f.get('aliases') or []) + (f.get('oldnames') or []):
+        formula_map.setdefault(name, f)
 
-cask_list = set()
+cask_map = {}
 for c in json.loads(cask_json):
-    cask_list.add(c['token'])
-    cask_list.update(c.get('old_tokens') or [])
+    cask_map[c['token']] = c
+    for name in (c.get('old_tokens') or []):
+        cask_map.setdefault(name, c)
 
 print(f"🕵️  Checking Brewfile with {len(brews)} formulae and {len(casks)} casks...")
 
 errs = []
+warnings = []
 
 def check_allowed(string):
     for r in allow:
@@ -107,12 +111,24 @@ def check_allowed(string):
             return True
     return False
 
+def check_entry(kind, name, catalog):
+    if check_allowed(name):
+        return
+    entry = catalog.get(name)
+    if entry is None:
+        errs.append([kind, name])
+    elif entry.get("disabled"):
+        errs.append([kind, f"{name} (disabled: {entry.get('disable_reason')})"])
+    elif entry.get("deprecated"):
+        note = f"deprecated: {entry.get('deprecation_reason')}"
+        if entry.get("disable_date"):
+            note += f"; disabled on {entry['disable_date']}"
+        warnings.append([kind, f"{name} ({note})"])
+
 for b in brews:
-    if b not in formula_list and not check_allowed(b):
-        errs.append(["brew", b])
+    check_entry("brew", b, formula_map)
 for c in casks:
-    if c not in cask_list and not check_allowed(c):
-        errs.append(["cask", c])
+    check_entry("cask", c, cask_map)
 
 print(f"🕵️  Checking {len(mapps)} app listings against the Mac App Store...")
 for a in mapps:
@@ -122,6 +138,8 @@ for a in mapps:
         errs.append(["mas", a[0]])
 
 print()
+for w in warnings:
+    print(f"⚠️  {w[0]} {w[1]}")
 if len(errs) == 0:
     print("🎉  Brewfile is legit!")
 else:

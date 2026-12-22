@@ -36,6 +36,7 @@ setup. They're kept until there's a reason to drop them.
 | `extract <file>` | Unpacks whatever archive you give it (tar/gz/bz2/xz/zip/rar/7z/…) or mounts a `.dmg`. *(upstream)* |
 | `pdf_optimize <in> [out]` | Shrinks a PDF with Ghostscript (`/ebook` settings, 150 dpi images). Default output is `<name>_opt.pdf`. *(upstream)* |
 | `cwk2pdf <folder>` | Converts every AppleWorks/ClarisWorks file in a folder to PDF. Needs LibreOffice in `/Applications` (not in the Brewfile). |
+| `docx2md <file.docx>` | Converts a Word file to Markdown on stdout, without pandoc's stray backslashes around brackets. *(upstream)* |
 | `wcs <file>` | Paragraph word-count stats for a text file. *(upstream)* |
 | `make-woffs <font>…` | Converts fonts to `.woff2`. *(upstream)* |
 | `ebook-convert`, `ebook-viewer` | Call calibre's bundled tools by their full path, which works around a sandboxing bug that breaks them when run through a symlink. *(upstream)* |
