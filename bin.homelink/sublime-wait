@@ -12,9 +12,9 @@ else
 fi
 
 if [[ -x $SUBL ]]; then
-    $SUBL -w $*
+    $SUBL -w "$@"
 else
     # fallback for if ST doesn't actually exist
-    $EDITOR $*
+    $EDITOR "$@"
 fi
 

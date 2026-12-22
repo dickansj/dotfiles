@@ -11,12 +11,20 @@ link_file () {
   if [ -f "$dst" -o -d "$dst" -o -L "$dst" ]; then
     if [ "$overwrite_all" == "false" ] && [ "$backup_all" == "false" ] && [ "$skip_all" == "false" ]; then
       local currentSrc="$(readlink "$dst")"
-      if [ "$currentSrc" == "$src" ]; then
+      # -ef: also ours if it reaches the same file by another path
+      #   (e.g. through ~/Projects/dotfiles)
+      if [ "$currentSrc" == "$src" ] || [ "$dst" -ef "$src" ]; then
         skip=true;
       else
-        echo "File already exists: $dst ($(basename "$src")), what do you want to do?\n\
-        [s]kip, [S]kip all, [o]verwrite, [O]verwrite all, [b]ackup, [B]ackup all?"
-        read -n 1 action
+        echo "File already exists: $dst ($(basename "$src")), what do you want to do?"
+        # ask until there's a real answer: falling through with none would
+        #   put the link *inside* an existing directory. No input to read
+        #   (not interactive) means skip.
+        while [[ $action != [oObBsS] ]]; do
+          echo "  [s]kip, [S]kip all, [o]verwrite, [O]verwrite all, [b]ackup, [B]ackup all?"
+          read -r -n 1 action || action=s
+          echo
+        done
 
         case "$action" in
           o )
@@ -61,7 +69,6 @@ link_file () {
 
   if [ "$skip" != "true" ]  # "false" or empty
   then
-    ln -s "$1" "$2"
-    echo "linked $1 to $2"
+    ln -s "$1" "$2" && echo "linked $1 to $2"
   fi
 }

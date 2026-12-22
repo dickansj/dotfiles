@@ -8,7 +8,8 @@ alias lla="eza -lha -F --icons --no-quotes --git"
 alias mkdir="mkdir -p"
 # alias vim="nvim" # nvim starup is slow and I'm not really using the fanciness
 
-alias ghwatch='gh run watch --exit-status $(gh run list -L 1 --json databaseId | jq ".[].databaseId")'
+# (-R origin: in a fork with an `upstream` remote, gh can pick upstream's runs)
+alias ghwatch='gh run watch -R (git remote get-url origin) --exit-status (gh run list -R (git remote get-url origin) -L 1 --json databaseId --jq ".[].databaseId")'
 
 alias ..='cd ../'             # Go up 1 dir level
 alias ...='cd ../../'         # Go up 2 dir levels

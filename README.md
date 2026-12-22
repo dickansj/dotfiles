@@ -319,6 +319,8 @@ on every push, on both Ubuntu and macOS. It covers:
   once with Rust unavailable.
 - **`test_provision_linux.sh`**: `provision-linux.sh`, with git, vim,
   and curl stubbed out.
+- **`test_commands.sh`**: past bugs in small commands, and the
+  skip/overwrite/backup prompt.
 - **`test_run_translate.sh`**: `run-translate` asks for the DeepL key once
   and leaves nothing behind in the shell.
 - **`test_cleandrive.sh`**: `cleandrive` only deletes from the drive you
